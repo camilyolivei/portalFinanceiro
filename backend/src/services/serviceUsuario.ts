@@ -2,6 +2,7 @@ import { repositoryCadastrarUsuario } from "../repositories/repositoryUsuario.js
 import bcrypt from 'bcrypt';
 import type { Usuario } from "../interfaces/interfaceUsuario.js";
 import { ErroValidacao } from '../utils/erros.js';
+import { repositoryLerUsuarios } from "../repositories/repositoryUsuario.js";
 
 
 function validarNome(nome: string) {
@@ -166,4 +167,10 @@ export async function serviceCadastrarUsuario(usuario:Usuario) {
         data_nascimento:dataNascimentoValida
     }
     return await repositoryCadastrarUsuario(serviceNovoUsuario)
+}
+export async function serviceLerUsuarios() {
+
+    const usuarios = await repositoryLerUsuarios();
+
+    return usuarios;
 }

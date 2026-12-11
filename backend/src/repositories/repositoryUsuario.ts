@@ -32,3 +32,16 @@ export async function repositoryCadastrarUsuario(usuario: Usuario) {
         throw error;
     }
 }
+export async function repositoryLerUsuarios(){
+    try{
+        const resultado = await pool.query(`
+            SELECT id,nome, cpf, email, data_nascimento, data_criacao FROM usuario
+            ORDER BY nome
+            `)
+        return resultado.rows
+    }
+    catch(error){
+        throw new ErroConflito('Não foi encontrado usuários')
+    }
+}
+

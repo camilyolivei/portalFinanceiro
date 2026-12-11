@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { serviceCadastrarUsuario } from '../services/serviceUsuario.js';
 import { formatarData } from '../utils/formatarData.js';
 import { ErroValidacao, ErroConflito } from '../utils/erros.js';
+import { serviceLerUsuarios } from '../services/serviceUsuario.js';
 
 function validarCorpoUsuario(body:any) {
 
@@ -58,6 +59,27 @@ export async function controllerCadastrarUsuario(
 
         return res.status(500).json({
             mensagem: 'Erro interno ao cadastrar usuário.'
+        });
+    }
+}
+export async function controllerLerUsuarios(req: Request, res: Response) {
+    try {
+        const usuarios = await serviceLerUsuarios();
+
+        const dados = usuarios.map(({ data_criacao, ...usuario }) => ({
+            ...usuario,
+            data_criacao: formatarData(data_criacao)
+        }));
+
+        return res.status(200).json({
+            mensagem: 'Usuários consultados com sucesso!',
+            dados
+        });
+    } catch (error) {
+        console.error(error);
+
+        return res.status(500).json({
+            mensagem: 'Erro interno ao consultar usuários.'
         });
     }
 }
