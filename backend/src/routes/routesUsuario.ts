@@ -1,10 +1,12 @@
+
 import { Router } from 'express';
-import { controllerCadastrarUsuario } from '../controllers/controllerUsuario.js';
-import { controllerLerUsuarios } from '../controllers/controllerUsuario.js';
+import { UsuarioController } from '../controllers/usuarioController.js';
 
 const router = Router();
 
-router.post('/', controllerCadastrarUsuario);
-router.get('/',controllerLerUsuarios)
+const usuarioController = new UsuarioController();
+
+router.post('/', usuarioController.cadastrar);
+router.get('/', usuarioController.lerUsuarios);
 
 export default router;

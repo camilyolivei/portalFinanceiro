@@ -1,11 +1,14 @@
-import { repositoryCadastrarUsuario } from "../repositories/repositoryUsuario.js";
 import bcrypt from 'bcrypt';
-import type { Usuario } from "../interfaces/interfaceUsuario.js";
+import type { Usuario } from "../interfaces/usuarioInterface.js";
 import { ErroValidacao } from '../utils/erros.js';
-import { repositoryLerUsuarios } from "../repositories/repositoryUsuario.js";
+import { UsuarioRepository } from '../repositories/usuarioRepository.js';
 
 
-function validarNome(nome: string) {
+
+export class UsuarioService{
+
+    private usuarioRepository = new UsuarioRepository()
+    private validarNome(nome: string) {
 
     if (typeof nome !== "string" || nome.trim().length === 0) {
         throw new ErroValidacao("Informe um nome válido.");
@@ -19,8 +22,8 @@ function validarNome(nome: string) {
     }
 
     return nome.trim();
-}
-function validarCPF(cpf: string) {
+    }
+    private validarCPF(cpf: string) {
 
     cpf = cpf.replace(/\D/g, '');
 
@@ -55,8 +58,8 @@ function validarCPF(cpf: string) {
     }
 
     return cpf;
-}
-function validarEmail(email: string) {
+    }
+    private validarEmail(email: string) {
 
     email = email.trim();
 
@@ -71,27 +74,27 @@ function validarEmail(email: string) {
     }
 
     return email;
-}
-function validarSenha(password: string) {
+    }
+    private validarSenha(password: string) {
 
-   if(password.trim().length === 0){
+    if(password.trim().length === 0){
     throw new ErroValidacao("Informe uma senha.");
-   }
-   if(password.length < 8){
+    }
+    if(password.length < 8){
     throw new ErroValidacao("A senha deve possuir no mínimo 8 caracteres")
-   }
+    }
     const possuiMaiuscula = /[A-Z]/.test(password);
     const possuiMinuscula = /[a-z]/.test(password);
     const possuiNumero = /[0-9]/.test(password);
     const possuiEspecial = /[^a-zA-Z0-9]/.test(password);
-   if(!possuiMaiuscula || !possuiMinuscula || !possuiEspecial || !possuiNumero){
+    if(!possuiMaiuscula || !possuiMinuscula || !possuiEspecial || !possuiNumero){
     throw new ErroValidacao(
             "A senha deve conter letra maiúscula, minúscula, número e caractere especial."
         );
-   }
-   return password;
-}
-function validarDataNascimento(dataNascimento: string) {
+    }
+    return password;
+    }
+    private validarDataNascimento(dataNascimento: string) {
 
     if (
         typeof dataNascimento !== "string" ||
@@ -134,9 +137,10 @@ function validarDataNascimento(dataNascimento: string) {
     }
 
     return dataNascimento;
-}
-export async function serviceCadastrarUsuario(usuario:Usuario) {
-    
+    }
+
+    cadastrar = async (usuario:Usuario)=> {
+
     /*nome,cpf,email,password,data_nascimento*/
     if(
         !usuario.nome ||
@@ -147,13 +151,13 @@ export async function serviceCadastrarUsuario(usuario:Usuario) {
     ){
         throw new ErroValidacao('Preencha todos os campos.')
     }
-    
+
     // Validação dos campos
-    const nomeValidado = validarNome(usuario.nome);
-    const cpfValidado = validarCPF(usuario.cpf);
-    const emailValidado = validarEmail(usuario.email);
-    const senhaValida = validarSenha(usuario.password);
-    const dataNascimentoValida = validarDataNascimento(usuario.data_nascimento)
+    const nomeValidado = this.validarNome(usuario.nome);
+    const cpfValidado = this.validarCPF(usuario.cpf);
+    const emailValidado = this.validarEmail(usuario.email);
+    const senhaValida = this.validarSenha(usuario.password);
+    const dataNascimentoValida = this.validarDataNascimento(usuario.data_nascimento)
 
     // Vai criptografar a senha enviada pela requisição
     const senhaCriptografada = await bcrypt.hash(senhaValida,10)
@@ -166,11 +170,14 @@ export async function serviceCadastrarUsuario(usuario:Usuario) {
         password: senhaCriptografada,
         data_nascimento:dataNascimentoValida
     }
-    return await repositoryCadastrarUsuario(serviceNovoUsuario)
-}
-export async function serviceLerUsuarios() {
+    return await this.usuarioRepository.cadastrar(serviceNovoUsuario)
+    }
 
-    const usuarios = await repositoryLerUsuarios();
+
+    lerUsuarios = async ()=> {
+
+    const usuarios = await this.usuarioRepository.lerUsuarios();
 
     return usuarios;
+    }
 }

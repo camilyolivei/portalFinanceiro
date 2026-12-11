@@ -1,0 +1,51 @@
+import { pool } from '../config/database.js';
+import type { Usuario } from '../interfaces/usuarioInterface.js';
+import { ErroConflito } from '../utils/erros.js';
+
+
+export class UsuarioRepository{
+
+    cadastrar = async (usuario: Usuario)=> {
+
+        const { nome, cpf, email, password, data_nascimento } = usuario;
+
+        try {
+            const resultado = await pool.query(`
+                INSERT INTO usuario(nome, cpf, email, password, data_nascimento)
+                VALUES($1, $2, $3, $4, $5)
+                RETURNING id, nome, cpf, email, data_nascimento, data_criacao
+            `, [nome, cpf, email, password, data_nascimento]);
+
+            return resultado.rows[0];
+
+        } catch (error: any) {
+
+            if (error.code === '23505') {
+                if (error.constraint?.includes('cpf')) {
+                    throw new ErroConflito('CPF já cadastrado.');
+                }
+
+                if (error.constraint?.includes('email')) {
+                    throw new ErroConflito('E-mail já cadastrado.');
+                }
+
+                throw new ErroConflito('Já existe um cadastro com esses dados.');
+            }
+
+            throw error;
+        }
+    }
+    lerUsuarios = async ()=>{
+        try{
+            const resultado = await pool.query(`
+                SELECT id,nome, cpf, email, data_nascimento, data_criacao FROM usuario
+                ORDER BY nome
+                `)
+            return resultado.rows
+        }
+        catch(error){
+            throw new ErroConflito('Não foi encontrado usuários')
+        }
+    }
+
+}

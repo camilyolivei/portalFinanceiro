@@ -1,0 +1,87 @@
+
+import type { Request, Response } from 'express';
+import { UsuarioService } from '../services/usuarioService.js';
+import { formatarData } from '../utils/formatarData.js';
+import { ErroValidacao, ErroConflito } from '../utils/erros.js';
+
+
+export class UsuarioController {
+    private usuarioService = new UsuarioService();
+
+    private validarCorpoUsuario(body: any) {
+
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+            throw new ErroValidacao("Dados da requisição inválidos.");
+        }
+
+        if (
+            typeof body.nome !== "string" ||
+            typeof body.cpf !== "string" ||
+            typeof body.email !== "string" ||
+            typeof body.password !== "string" ||
+            typeof body.data_nascimento !== "string"
+        ) {
+            throw new ErroValidacao("Todos os campos devem ser preenchidos corretamente.");
+        }
+
+        return body;
+    }
+
+    cadastrar = async (req: Request, res: Response) => {
+        try {
+            const dados = this.validarCorpoUsuario(req.body);
+
+            const usuario = await this.usuarioService.cadastrar(dados);
+
+
+            return res.status(201).json({
+                mensagem: 'Usuário cadastrado com sucesso!',
+                dados: {
+                    data_criacao: formatarData(usuario.data_criacao)
+                }
+            });
+
+        } catch (error) {
+            console.log(error);
+
+            if (error instanceof ErroValidacao) {
+                return res.status(400).json({
+                    mensagem: error.message
+                });
+            }
+
+            if (error instanceof ErroConflito) {
+                return res.status(409).json({
+                    mensagem: error.message
+                });
+            }
+
+            return res.status(500).json({
+                mensagem: 'Erro interno ao cadastrar usuário.'
+            });
+        }
+    };
+
+    lerUsuarios = async (req: Request, res: Response) => {
+        try {
+            const usuarios = await this.usuarioService.lerUsuarios();
+
+            const dados = usuarios.map(({ data_criacao, ...usuario }) => ({
+                ...usuario,
+                data_criacao: formatarData(data_criacao)
+            }));
+
+            return res.status(200).json({
+                mensagem: 'Usuários consultados com sucesso!',
+                dados:dados
+            });
+
+        } catch (error) {
+            console.error(error);
+
+            return res.status(500).json({
+                mensagem: 'Erro interno ao consultar usuários.'
+            });
+        }
+    };
+}
