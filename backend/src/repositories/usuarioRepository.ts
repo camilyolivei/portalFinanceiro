@@ -61,5 +61,15 @@ export class UsuarioRepository{
         }
         return resultado.rows[0];
     }
+    buscarUsuariosPorNome  = async (nome:string)=>{
+        const resultado = await pool.query(`
+            SELECT id,nome, cpf, email, data_nascimento FROM usuario
+            WHERE nome ILIKE $1
+            `,[`%${nome}%`])
+        if(resultado.rows.length === 0){
+            throw new ErroNaoEncontrado(`Usuário com o nome: ${nome} não encontrado`)
+        }
+        return resultado.rows
+    }
     
 }

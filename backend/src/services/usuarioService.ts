@@ -4,7 +4,6 @@ import { ErroValidacao } from '../utils/erros.js';
 import { UsuarioRepository } from '../repositories/usuarioRepository.js';
 
 
-
 export class UsuarioService{
 
     private usuarioRepository = new UsuarioRepository();
@@ -202,5 +201,13 @@ export class UsuarioService{
         const usuario = await this.usuarioRepository.lerUmUsuario(idValido);
 
         return usuario;
+    }
+
+    /* Buscar usuário pelo nome */
+    buscarUsuariosPorNome = async (nome:string)=>{
+        const nomeValido = this.validarNome(nome);
+
+        const usuario = await this.usuarioRepository.buscarUsuariosPorNome(nomeValido);
+        return usuario
     }
 }

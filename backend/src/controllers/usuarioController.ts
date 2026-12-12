@@ -117,4 +117,41 @@ export class UsuarioController {
             });
         }
     }
+    buscarUsuariosPorNome = async (req:Request,res:Response)=>{
+        try{
+            const { nome } = req.query;
+
+            if (typeof nome !== 'string') {
+                throw new ErroValidacao('Informe um único nome para a busca.');
+            }
+
+            const usuarios = await this.usuarioService.buscarUsuariosPorNome(nome);
+
+            return res.status(200).json({
+                mensagem: 'Usuários encontrados com sucesso!',
+                usuarios
+            });
+
+        }
+        catch (error) {
+            console.error(error);
+
+             if (error instanceof ErroNaoEncontrado) {
+                return res.status(404).json({
+                    mensagem: error.message
+                });
+            }
+
+            if (error instanceof ErroValidacao) {
+                return res.status(400).json({
+                    mensagem: error.message
+                });
+            }
+
+            return res.status(500).json({
+                mensagem: 'Erro interno ao consultar usuário.'
+            });
+        }
+        
+    }
 }
