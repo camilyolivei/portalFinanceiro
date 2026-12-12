@@ -188,4 +188,38 @@ export class UsuarioController {
             });
         }
     }
+    deletarUsuario = async(req:Request,res:Response)=>{
+        try{
+        const id:number = Number(req.params.id)
+        if(!Number.isInteger(id) || id <= 0){
+            throw new  ErroValidacao('Informe um id valido');
+        }
+        const usuario = await this.usuarioService.deletarUsuario(id)
+
+        return res.status(200).json({
+            mensagem: 'Usuário deletado com sucesso!',
+            usuario:usuario
+        });
+        }
+        
+        catch (error) {
+            console.error(error);
+
+             if (error instanceof ErroNaoEncontrado) {
+                return res.status(404).json({
+                    mensagem: error.message
+                });
+            }
+
+            if (error instanceof ErroValidacao) {
+                return res.status(400).json({
+                    mensagem: error.message
+                });
+            }
+
+            return res.status(500).json({
+                mensagem: 'Erro interno ao deletar usuário.'
+            });
+        }
+    }
 }

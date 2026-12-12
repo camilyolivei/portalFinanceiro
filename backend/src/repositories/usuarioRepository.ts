@@ -76,7 +76,8 @@ export class UsuarioRepository{
     nome?: string,
     email?: string,
     cpf?: string,
-    data_nascimento?: string)=>{
+    data_nascimento?: string)=>
+    {
         const resultado = await pool.query(`
             UPDATE usuario
             SET
@@ -93,5 +94,13 @@ export class UsuarioRepository{
         }
         return resultado.rows[0]
         }
+    deletarUsuario = async (id:number)=>{
+        const resultado = await pool.query(`
+            DELETE FROM usuario
+            WHERE id = $1
+            RETURNING *
+            `,[id])
+        return resultado.rows[0]
+    }
     
 }

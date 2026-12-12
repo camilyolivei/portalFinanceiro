@@ -234,4 +234,10 @@ export class UsuarioService{
         const usuario = this.usuarioRepository.atualizarUsuario(id,nome,email,cpf,data_nascimento)
         return usuario
     }
+    /* Deletar Usuário */
+    deletarUsuario = async(id:number)=>{
+        const idValido = this.validarId(id)
+        const usuario = await this.usuarioRepository.deletarUsuario(idValido)
+        return usuario
+    }
 }
