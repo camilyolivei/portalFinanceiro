@@ -210,4 +210,28 @@ export class UsuarioService{
         const usuario = await this.usuarioRepository.buscarUsuariosPorNome(nomeValido);
         return usuario
     }
+    /* Atualizar campos do usuário */
+    atualizaUsuario = async(id: number,
+    nome?: string,
+    email?: string,
+    cpf?: string,
+    data_nascimento?: string)=>{
+        this.validarId(id);
+
+        if(nome !== undefined){
+            this.validarNome(nome)
+        }
+        if(cpf !== undefined){
+            this.validarCPF(cpf)
+        }
+        if(email !== undefined){
+            this.validarEmail(email)
+        }
+        if(data_nascimento !== undefined){
+            this.validarDataNascimento(data_nascimento)
+        }
+
+        const usuario = this.usuarioRepository.atualizarUsuario(id,nome,email,cpf,data_nascimento)
+        return usuario
+    }
 }

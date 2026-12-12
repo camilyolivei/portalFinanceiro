@@ -10,6 +10,6 @@ router.post('/', usuarioController.cadastrar);
 router.get('/', usuarioController.lerUsuarios);
 router.get('/buscar', usuarioController.buscarUsuariosPorNome);
 router.get('/:id',usuarioController.lerUmUsuario)
-
+router.patch('/:id', usuarioController.atualizarUsuario);
 
 export default router;

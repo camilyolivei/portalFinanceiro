@@ -71,5 +71,27 @@ export class UsuarioRepository{
         }
         return resultado.rows
     }
+    atualizarUsuario = async (
+    id?:number,
+    nome?: string,
+    email?: string,
+    cpf?: string,
+    data_nascimento?: string)=>{
+        const resultado = await pool.query(`
+            UPDATE usuario
+            SET
+            nome = COALESCE($1, nome),
+            email = COALESCE($2,email),
+            cpf = COALESCE($3,cpf),
+            data_nascimento = COALESCE ($4,data_nascimento)
+            WHERE id = $5
+            RETURNING *
+            `,[nome,email,cpf,data_nascimento,id])
+
+        if(resultado.rows.length === 0){
+            throw new ErroNaoEncontrado(`Não foi atualizado nenhum valor`)
+        }
+        return resultado.rows[0]
+        }
     
 }

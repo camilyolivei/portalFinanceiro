@@ -129,7 +129,7 @@ export class UsuarioController {
 
             return res.status(200).json({
                 mensagem: 'Usuários encontrados com sucesso!',
-                usuarios
+                usuarios:usuarios
             });
 
         }
@@ -153,5 +153,39 @@ export class UsuarioController {
             });
         }
         
+    }
+    atualizarUsuario = async (req:Request,res:Response)=>{
+        try{
+            const id: number = Number(req.params.id);
+            const { nome, email, cpf, data_nascimento } = req.body;
+
+             if (!Number.isInteger(id) || id <= 0){
+                throw new ErroValidacao('Informe um id valido');
+            }
+
+            const usuario = await this.usuarioService.atualizaUsuario(id,nome,email,cpf,data_nascimento)
+            return res.status(200).json({
+                usuario:usuario
+            })
+        }
+        catch (error) {
+            console.error(error);
+
+             if (error instanceof ErroNaoEncontrado) {
+                return res.status(404).json({
+                    mensagem: error.message
+                });
+            }
+
+            if (error instanceof ErroValidacao) {
+                return res.status(400).json({
+                    mensagem: error.message
+                });
+            }
+
+            return res.status(500).json({
+                mensagem: 'Erro interno ao consultar usuário.'
+            });
+        }
     }
 }
