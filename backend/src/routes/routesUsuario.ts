@@ -8,5 +8,6 @@ const usuarioController = new UsuarioController();
 
 router.post('/', usuarioController.cadastrar);
 router.get('/', usuarioController.lerUsuarios);
+router.get('/:id',usuarioController.lerUmUsuario)
 
 export default router;

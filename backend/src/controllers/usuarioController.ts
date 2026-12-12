@@ -2,7 +2,7 @@
 import type { Request, Response } from 'express';
 import { UsuarioService } from '../services/usuarioService.js';
 import { formatarData } from '../utils/formatarData.js';
-import { ErroValidacao, ErroConflito } from '../utils/erros.js';
+import { ErroValidacao, ErroConflito, ErroNaoEncontrado } from '../utils/erros.js';
 
 
 export class UsuarioController {
@@ -66,14 +66,14 @@ export class UsuarioController {
         try {
             const usuarios = await this.usuarioService.lerUsuarios();
 
-            const dados = usuarios.map(({ data_criacao, ...usuario }) => ({
+            const todosUsuarios = usuarios.map(({ data_criacao, ...usuario }) => ({
                 ...usuario,
                 data_criacao: formatarData(data_criacao)
             }));
 
             return res.status(200).json({
                 mensagem: 'Usuários consultados com sucesso!',
-                dados:dados
+                todosUsuarios:todosUsuarios
             });
 
         } catch (error) {
@@ -84,4 +84,37 @@ export class UsuarioController {
             });
         }
     };
+
+    lerUmUsuario = async(req:Request,res:Response)=>{
+        try{
+            const {id} = req.params
+            const usuario = await this.usuarioService.lerUmUsuario(Number(id))
+            return res.status(200).json({
+                mensagem: 'Usuário consultado com sucesso!',
+                usuario: {
+                    ...usuario,
+                    data_criacao: formatarData(usuario.data_criacao)
+                }
+            });
+            }
+        catch (error) {
+            console.error(error);
+
+             if (error instanceof ErroNaoEncontrado) {
+                return res.status(404).json({
+                    mensagem: error.message
+                });
+            }
+
+            if (error instanceof ErroValidacao) {
+                return res.status(400).json({
+                    mensagem: error.message
+                });
+            }
+
+            return res.status(500).json({
+                mensagem: 'Erro interno ao consultar usuários.'
+            });
+        }
+    }
 }

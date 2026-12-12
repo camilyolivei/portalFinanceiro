@@ -7,7 +7,18 @@ import { UsuarioRepository } from '../repositories/usuarioRepository.js';
 
 export class UsuarioService{
 
-    private usuarioRepository = new UsuarioRepository()
+    private usuarioRepository = new UsuarioRepository();
+
+
+   private validarId(id: number) {
+    if (!Number.isInteger(id) || id <= 0) {
+        throw new ErroValidacao('ID do usuário inválido.');
+    }
+
+    return id;
+    }
+
+
     private validarNome(nome: string) {
 
     if (typeof nome !== "string" || nome.trim().length === 0) {
@@ -139,6 +150,7 @@ export class UsuarioService{
     return dataNascimento;
     }
 
+    /* Cadastrar Usuário */
     cadastrar = async (usuario:Usuario)=> {
 
     /*nome,cpf,email,password,data_nascimento*/
@@ -173,11 +185,22 @@ export class UsuarioService{
     return await this.usuarioRepository.cadastrar(serviceNovoUsuario)
     }
 
+    /* Ler/Visualizar Usuários */
 
     lerUsuarios = async ()=> {
 
-    const usuarios = await this.usuarioRepository.lerUsuarios();
+        const usuarios = await this.usuarioRepository.lerUsuarios();
 
-    return usuarios;
+        return usuarios;
+    }
+
+    /* Ler 1 Usuário */
+    lerUmUsuario = async(id:number)=>{
+
+        const idValido = this.validarId(id)
+
+        const usuario = await this.usuarioRepository.lerUmUsuario(idValido);
+
+        return usuario;
     }
 }

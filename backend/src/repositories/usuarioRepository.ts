@@ -1,6 +1,7 @@
 import { pool } from '../config/database.js';
 import type { Usuario } from '../interfaces/usuarioInterface.js';
 import { ErroConflito } from '../utils/erros.js';
+import { ErroNaoEncontrado } from '../utils/erros.js';
 
 
 export class UsuarioRepository{
@@ -47,5 +48,18 @@ export class UsuarioRepository{
             throw new ErroConflito('Não foi encontrado usuários')
         }
     }
+    lerUmUsuario = async (id:number)=>{
+        
+        const resultado = await pool.query(`
+        SELECT id,nome, cpf, email, data_nascimento, data_criacao FROM usuario
+        WHERE id = $1
+        `,[id])
+        
+        if (resultado.rows.length === 0) {
+        throw new ErroNaoEncontrado(`Usuário com ID ${id} não encontrado.`);
 
+        }
+        return resultado.rows[0];
+    }
+    
 }
