@@ -1,8 +1,8 @@
 import bcrypt from 'bcrypt';
 import type { Usuario } from "../interfaces/usuarioInterface.js";
-import { ErroValidacao } from '../utils/erros.js';
+import { ErroConflito, ErroNaoEncontrado, ErroValidacao } from '../utils/erros.js';
 import { UsuarioRepository } from '../repositories/usuarioRepository.js';
-
+import { gerarToken } from '../utils/gerarToken.js';
 
 export class UsuarioService{
 
@@ -239,5 +239,27 @@ export class UsuarioService{
         const idValido = this.validarId(id)
         const usuario = await this.usuarioRepository.deletarUsuario(idValido)
         return usuario
+    }
+    /* Fazer login do usuário */
+    login = async (email:string,senhaDigitadaUsuario:string)=>{
+
+        this.validarEmail(email);
+       
+        const usuario = await this.usuarioRepository.login(email)
+
+        if(!usuario){
+            throw new ErroNaoEncontrado("E-mail ou senha incorretos.")
+        }
+        const senhaValida = await bcrypt.compare(senhaDigitadaUsuario,usuario.password)
+
+        if (!senhaValida) {
+            throw new ErroValidacao('Senha incorreta');
+        }
+        const token = gerarToken(usuario.id);
+
+        return{
+            usuario,
+            token
+        }
     }
 }

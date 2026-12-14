@@ -222,4 +222,39 @@ export class UsuarioController {
             });
         }
     }
+    login = async (req:Request,res:Response)=>{
+        try{
+            const {email,password} = req.body;
+            if (typeof email !== 'string' || email.trim().length === 0) {
+                throw new ErroValidacao('E-mail inválido.');
+            }
+            if(typeof password !== 'string' || password.trim().length === 0){
+                throw new ErroValidacao('Senha inválida.');
+            }
+            const usuario = await this.usuarioService.login(email,password)
+            res.status(200).json({
+                usuario:usuario
+            })
+        }
+        catch (error) {
+            console.error(error);
+
+             if (error instanceof ErroNaoEncontrado) {
+                return res.status(401).json({
+                    mensagem: error.message
+                });
+            }
+
+            if (error instanceof ErroValidacao) {
+                return res.status(400).json({
+                    mensagem: error.message
+                });
+            }
+
+            return res.status(500).json({
+                mensagem: 'Erro interno ao realizar login.'
+            });
+        }
+
+    }
 }

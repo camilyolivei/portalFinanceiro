@@ -102,5 +102,12 @@ export class UsuarioRepository{
             `,[id])
         return resultado.rows[0]
     }
-    
+
+    login = async(email:string)=>{
+        const resultado = await pool.query(`
+            SELECT id, nome, email, password FROM usuario
+            WHERE email ILIKE $1
+            `,[email])
+        return resultado.rows[0]
+    }
 }
