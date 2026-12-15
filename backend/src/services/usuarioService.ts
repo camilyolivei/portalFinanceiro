@@ -2,7 +2,7 @@ import bcrypt from 'bcrypt';
 import type { Usuario } from "../interfaces/usuarioInterface.js";
 import { ErroConflito, ErroNaoEncontrado, ErroValidacao } from '../utils/erros.js';
 import { UsuarioRepository } from '../repositories/usuarioRepository.js';
-import { gerarToken } from '../utils/gerarToken.js';
+import { TokenService } from '../utils/TokenService.js';
 
 export class UsuarioService{
 
@@ -241,25 +241,43 @@ export class UsuarioService{
         return usuario
     }
     /* Fazer login do usuário */
-    login = async (email:string,senhaDigitadaUsuario:string)=>{
+login = async (email: string, senhaDigitadaUsuario: string) => {
 
-        this.validarEmail(email);
-       
-        const usuario = await this.usuarioRepository.login(email)
+    this.validarEmail(email);
 
-        if(!usuario){
-            throw new ErroNaoEncontrado("E-mail ou senha incorretos.")
-        }
-        const senhaValida = await bcrypt.compare(senhaDigitadaUsuario,usuario.password)
+    const usuario = await this.usuarioRepository.login(email);
 
-        if (!senhaValida) {
-            throw new ErroValidacao('Senha incorreta');
-        }
-        const token = gerarToken(usuario.id);
-
-        return{
-            usuario,
-            token
-        }
+    if (!usuario) {
+        throw new ErroNaoEncontrado('E-mail ou senha incorretos.');
     }
+
+    const senhaValida = await bcrypt.compare(
+        senhaDigitadaUsuario,
+        usuario.password
+    );
+
+    if (!senhaValida) {
+        throw new ErroNaoEncontrado('E-mail ou senha incorretos.');
+    }
+
+    const tokenService = new TokenService();
+    /* Gerar Acess Token */
+    const acessToken = tokenService.gerarAcessToken(usuario.id);
+
+    /* Gera Reflesh Token */
+    const { refreshToken, idSessao } = tokenService.gerarRefreshToken();
+
+    await tokenService.armazenarRefreshToken(
+        usuario.id,
+        refreshToken,
+        idSessao
+    );
+
+    return {
+        usuario: usuario,
+        acessToken: acessToken.token,
+        refreshToken,
+        idSessao
+    };
+};
 }

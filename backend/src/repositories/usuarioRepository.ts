@@ -107,7 +107,7 @@ export class UsuarioRepository{
         const resultado = await pool.query(`
             SELECT id, nome, email, password FROM usuario
             WHERE email ILIKE $1
-            `,[email])
+            `,[email.trim()])
         return resultado.rows[0]
     }
 }

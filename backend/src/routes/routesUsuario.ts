@@ -1,17 +1,20 @@
 
 import { Router } from 'express';
 import { UsuarioController } from '../controllers/usuarioController.js';
-
+import { autenticar } from '../middlewares/autenticar.js';
 const router = Router();
 
 const usuarioController = new UsuarioController();
 
+// Rotas públicas
 router.post('/', usuarioController.cadastrar);
-router.get('/', usuarioController.lerUsuarios);
-router.get('/buscar', usuarioController.buscarUsuariosPorNome);
-router.get('/:id',usuarioController.lerUmUsuario)
-router.patch('/:id', usuarioController.atualizarUsuario);
-router.delete('/:id',usuarioController.deletarUsuario);
-router.post('/login',usuarioController.login)
+router.post('/login', usuarioController.login);
+
+// Rotas protegidas
+router.get('/', autenticar, usuarioController.lerUsuarios);
+router.get('/buscar', autenticar, usuarioController.buscarUsuariosPorNome);
+router.get('/:id', autenticar, usuarioController.lerUmUsuario);
+router.patch('/:id', autenticar, usuarioController.atualizarUsuario);
+router.delete('/:id', autenticar, usuarioController.deletarUsuario);
 
 export default router;
