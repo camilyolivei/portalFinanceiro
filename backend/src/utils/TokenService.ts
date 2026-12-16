@@ -40,11 +40,18 @@ export class TokenService {
         if(!secret || secret.length < 32){
             throw new ErroValidacao("JWT_SECRET não configurado ou inválido.")
         }
-        const payload = jwt.verify(token,secret,({
-                algorithms:['HS256']
-            })
-            
-        )
+        let payload;
+
+        try {
+            payload = jwt.verify(token, secret, {
+                algorithms: ['HS256']
+            });
+        } catch (error) {
+            if (error instanceof jwt.JsonWebTokenError) {
+                throw new ErroValidacao('Token inválido ou expirado.');
+            }
+            throw error;
+        }
         if (
             typeof payload === 'string' ||
             typeof payload.jti !== 'string' ||

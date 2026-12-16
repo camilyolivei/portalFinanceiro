@@ -257,4 +257,45 @@ export class UsuarioController {
         }
 
     }
+    refresh = async (req:Request,res:Response)=>{
+        try{
+            const { id, idSessao, refreshToken } = req.body;
+            // Validar os dados recebidos
+            if (
+                !Number.isSafeInteger(id) ||
+                id <= 0 ||
+                typeof idSessao !== 'string' ||
+                typeof refreshToken !== 'string' ||
+                !idSessao.trim() ||
+                !refreshToken.trim()
+            ) {
+                return res.status(400).json({
+                    mensagem: 'Dados para renovação inválidos.'
+                });
+            }
+            const tokens = await this.usuarioService.renovarAcessToken(
+            id,
+            idSessao,
+            refreshToken
+            )
+            return res.status(200).json({
+                mensagem: 'Tokens renovados com sucesso!',
+                tokens
+            });
+        }catch (error) {
+
+        if (error instanceof ErroValidacao) {
+            return res.status(401).json({
+                mensagem: error.message
+            });
+        }
+
+        console.error(error);
+
+        return res.status(500).json({
+            mensagem: 'Erro interno ao renovar tokens.'
+        });
+     }
+
+    }
 }

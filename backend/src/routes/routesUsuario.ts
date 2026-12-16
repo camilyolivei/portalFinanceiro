@@ -16,5 +16,6 @@ router.get('/buscar', autenticar, usuarioController.buscarUsuariosPorNome);
 router.get('/:id', autenticar, usuarioController.lerUmUsuario);
 router.patch('/:id', autenticar, usuarioController.atualizarUsuario);
 router.delete('/:id', autenticar, usuarioController.deletarUsuario);
+router.post('/refresh', usuarioController.refresh);
 
 export default router;

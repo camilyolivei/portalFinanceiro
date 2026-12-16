@@ -98,7 +98,7 @@ export class UsuarioRepository{
         const resultado = await pool.query(`
             DELETE FROM usuario
             WHERE id = $1
-            RETURNING *
+            RETURNING id, nome, email
             `,[id])
         return resultado.rows[0]
     }

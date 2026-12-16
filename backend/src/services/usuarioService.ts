@@ -238,46 +238,63 @@ export class UsuarioService{
     deletarUsuario = async(id:number)=>{
         const idValido = this.validarId(id)
         const usuario = await this.usuarioRepository.deletarUsuario(idValido)
+        if (!usuario) {
+        throw new ErroNaoEncontrado('Usuário não encontrado.');
+        }
         return usuario
     }
     /* Fazer login do usuário */
-login = async (email: string, senhaDigitadaUsuario: string) => {
+    login = async (email: string, senhaDigitadaUsuario: string) => {
 
-    this.validarEmail(email);
+        this.validarEmail(email);
 
-    const usuario = await this.usuarioRepository.login(email);
+        const usuario = await this.usuarioRepository.login(email);
 
-    if (!usuario) {
-        throw new ErroNaoEncontrado('E-mail ou senha incorretos.');
-    }
+        if (!usuario) {
+            throw new ErroNaoEncontrado('E-mail ou senha incorretos.');
+        }
 
-    const senhaValida = await bcrypt.compare(
-        senhaDigitadaUsuario,
-        usuario.password
-    );
+        const senhaValida = await bcrypt.compare(
+            senhaDigitadaUsuario,
+            usuario.password
+        );
 
-    if (!senhaValida) {
-        throw new ErroNaoEncontrado('E-mail ou senha incorretos.');
-    }
+        if (!senhaValida) {
+            throw new ErroNaoEncontrado('E-mail ou senha incorretos.');
+        }
 
-    const tokenService = new TokenService();
-    /* Gerar Acess Token */
-    const acessToken = tokenService.gerarAcessToken(usuario.id);
+        const tokenService = new TokenService();
+        /* Gerar Acess Token */
+        const acessToken = tokenService.gerarAcessToken(usuario.id);
 
-    /* Gera Reflesh Token */
-    const { refreshToken, idSessao } = tokenService.gerarRefreshToken();
+        /* Gera Reflesh Token */
+        const { refreshToken, idSessao } = tokenService.gerarRefreshToken();
 
-    await tokenService.armazenarRefreshToken(
-        usuario.id,
-        refreshToken,
-        idSessao
-    );
+        await tokenService.armazenarRefreshToken(
+            usuario.id,
+            refreshToken,
+            idSessao
+        );
 
-    return {
-        usuario: usuario,
-        acessToken: acessToken.token,
-        refreshToken,
-        idSessao
+        return {
+            usuario: usuario,
+            acessToken: acessToken.token,
+            refreshToken,
+            idSessao
+        };
     };
-};
+    renovarAcessToken = async (
+        id: number,
+        idSessao: string,
+        refreshToken: string
+    )=>{
+        const tokenService = new TokenService();
+
+        return await tokenService.renovarAcessToken(
+            id,
+            idSessao,
+            refreshToken
+        );
+        
+    }
 }
