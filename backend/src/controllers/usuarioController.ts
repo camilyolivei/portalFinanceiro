@@ -1,4 +1,3 @@
-
 import type { Request, Response } from 'express';
 import { UsuarioService } from '../services/usuarioService.js';
 import { formatarData } from '../utils/formatarData.js';
@@ -87,8 +86,20 @@ export class UsuarioController {
 
     lerUmUsuario = async(req:Request,res:Response)=>{
         try{
-            const {id} = req.params
-            const usuario = await this.usuarioService.lerUmUsuario(Number(id))
+            const id: number = Number(req.params.id);
+            const usuarioId: number = res.locals.usuarioId;
+
+            if (!Number.isInteger(id) || id <= 0) {
+                throw new ErroValidacao('Informe um ID válido.');
+            }
+
+            if (id !== usuarioId) {
+                return res.status(403).json({
+                    mensagem: 'Você não tem permissão para consultar este usuário.'
+                });
+            }
+
+            const usuario = await this.usuarioService.lerUmUsuario(id)
             return res.status(200).json({
                 mensagem: 'Usuário consultado com sucesso!',
                 usuario: {
@@ -113,7 +124,7 @@ export class UsuarioController {
             }
 
             return res.status(500).json({
-                mensagem: 'Erro interno ao consultar usuários.'
+                mensagem: 'Erro interno ao consultar usuário'
             });
         }
     }
