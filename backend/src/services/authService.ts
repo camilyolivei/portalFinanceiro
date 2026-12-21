@@ -2,6 +2,7 @@ import bcrypt from 'bcrypt';
 import { UsuarioRepository } from '../repositories/usuarioRepository.js';
 import { TokenService } from '../utils/TokenService.js';
 import { ErroNaoEncontrado } from '../utils/erros.js';
+import type { TokenPayload } from '../interfaces/tokenInterface.js';
 
 export class AuthService {
 
@@ -57,6 +58,18 @@ export class AuthService {
             id,
             idSessao,
             refreshToken
+        );
+    };
+
+    logout = async (
+        usuarioId: number,
+        idSessao: string,
+        tokenPayload: TokenPayload
+    ) => {
+        return await this.tokenService.invalidarTokens(
+            usuarioId,
+            idSessao,
+            tokenPayload
         );
     };
 }

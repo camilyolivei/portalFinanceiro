@@ -165,73 +165,81 @@ export class UsuarioController {
         }
         
     }
-    atualizarUsuario = async (req:Request,res:Response)=>{
-        try{
+    atualizarUsuario = async (req: Request, res: Response) => {
+        try {
             const id: number = Number(req.params.id);
-            const { nome, email, cpf, data_nascimento } = req.body;
+            const { nome, email, cpf, data_nascimento } = req.body ?? {};
 
-             if (!Number.isInteger(id) || id <= 0){
-                throw new ErroValidacao('Informe um id valido');
+            if (!Number.isInteger(id) || id <= 0) {
+                throw new ErroValidacao('Informe um ID válido.');
             }
 
-            const usuario = await this.usuarioService.atualizaUsuario(id,nome,email,cpf,data_nascimento)
+            const usuario = await this.usuarioService.atualizaUsuario(
+                id,
+                nome,
+                email,
+                cpf,
+                data_nascimento
+            );
+
             return res.status(200).json({
-                usuario:usuario
-            })
-        }
-        catch (error) {
+                mensagem: 'Usuário atualizado com sucesso!',
+                usuario: usuario
+            });
+
+        } catch (error) {
             console.error(error);
 
-             if (error instanceof ErroNaoEncontrado) {
-                return res.status(404).json({
-                    mensagem: error.message
-                });
+            if (error instanceof ErroValidacao) {
+                return res.status(400).json({ mensagem: error.message });
             }
 
-            if (error instanceof ErroValidacao) {
-                return res.status(400).json({
-                    mensagem: error.message
-                });
+            if (error instanceof ErroNaoEncontrado) {
+                return res.status(404).json({ mensagem: error.message });
+            }
+
+            if (error instanceof ErroConflito) {
+                return res.status(409).json({ mensagem: error.message });
             }
 
             return res.status(500).json({
-                mensagem: 'Erro interno ao consultar usuário.'
+                mensagem: 'Erro interno ao atualizar usuário.'
             });
         }
-    }
-    deletarUsuario = async(req:Request,res:Response)=>{
-        try{
-        const id:number = Number(req.params.id)
-        if(!Number.isInteger(id) || id <= 0){
-            throw new  ErroValidacao('Informe um id valido');
-        }
-        const usuario = await this.usuarioService.deletarUsuario(id)
+    };
+    deletarUsuario = async (req: Request, res: Response) => {
+        try {
+            const id: number = Number(req.params.id);
 
-        return res.status(200).json({
-            mensagem: 'Usuário deletado com sucesso!',
-            usuario:usuario
-        });
-        }
-        
-        catch (error) {
-            console.error(error);
-
-             if (error instanceof ErroNaoEncontrado) {
-                return res.status(404).json({
-                    mensagem: error.message
-                });
+            if (!Number.isInteger(id) || id <= 0) {
+                throw new ErroValidacao('Informe um ID válido.');
             }
 
+            const usuario = await this.usuarioService.deletarUsuario(id);
+
+            return res.status(200).json({
+                mensagem: 'Usuário deletado com sucesso!',
+                usuario: usuario
+            });
+
+        } catch (error) {
+            console.error(error);
+
             if (error instanceof ErroValidacao) {
-                return res.status(400).json({
-                    mensagem: error.message
-                });
+                return res.status(400).json({ mensagem: error.message });
+            }
+
+            if (error instanceof ErroNaoEncontrado) {
+                return res.status(404).json({ mensagem: error.message });
+            }
+
+            if (error instanceof ErroConflito) {
+                return res.status(409).json({ mensagem: error.message });
             }
 
             return res.status(500).json({
                 mensagem: 'Erro interno ao deletar usuário.'
             });
         }
-    }
-   
+    }; 
 }

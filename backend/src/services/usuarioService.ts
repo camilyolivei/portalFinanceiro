@@ -36,6 +36,13 @@ export class UsuarioService{
 
     private validarCPF(cpf: string) {
 
+        if (typeof cpf !== 'string') {
+            throw new ErroValidacao('Informe um CPF válido.');
+        }
+        if (!/^(\d{3}\.\d{3}\.\d{3}-\d{2}|\d{11})$/.test(cpf.trim())) {
+            throw new ErroValidacao('Informe um CPF válido.');
+        }
+
         cpf = cpf.replace(/\D/g, '');
 
         if (cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) {
@@ -53,7 +60,7 @@ export class UsuarioService{
 
         if (primeiroDigito !== Number(cpf[9])) {
             throw new ErroValidacao("Informe um CPF válido.");
-    }
+        }
 
         soma = 0;
 
@@ -74,6 +81,9 @@ export class UsuarioService{
 
     private validarEmail(email: string) {
 
+        if (typeof email !== 'string') {
+            throw new ErroValidacao('Informe um e-mail válido.');
+        }
         email = email.trim();
 
         if (email.length === 0) {
@@ -231,28 +241,37 @@ export class UsuarioService{
     ) => {
         this.validarId(id);
 
-        const nomeValidado = nome !== undefined
-            ? this.validarNome(nome)
-            : undefined;
+        if (
+            nome === undefined &&
+            email === undefined &&
+            cpf === undefined &&
+            data_nascimento === undefined
+        ) {
+            throw new ErroValidacao('Informe ao menos um campo para atualizar.');
+        }
 
-        const emailValidado = email !== undefined
-            ? this.validarEmail(email)
-            : undefined;
+        if (nome !== undefined) {
+            nome = this.validarNome(nome);
+        }
 
-        const cpfValidado = cpf !== undefined
-            ? this.validarCPF(cpf)
-            : undefined;
+        if (email !== undefined) {
+            email = this.validarEmail(email);
+        }
 
-        const dataNascimentoValidada = data_nascimento !== undefined
-            ? this.validarDataNascimento(data_nascimento)
-            : undefined;
+        if (cpf !== undefined) {
+            cpf = this.validarCPF(cpf);
+        }
+
+        if (data_nascimento !== undefined) {
+            data_nascimento = this.validarDataNascimento(data_nascimento);
+        }
 
         return await this.usuarioRepository.atualizarUsuario(
             id,
-            nomeValidado,
-            emailValidado,
-            cpfValidado,
-            dataNascimentoValidada
+            nome,
+            email,
+            cpf,
+            data_nascimento
         );
     };
     /* Deletar Usuário */

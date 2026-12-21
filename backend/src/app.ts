@@ -8,7 +8,7 @@ export const app = express();
 app.use(express.json());
 
 app.use('/', routesUsuario);
-app.use('/auth', routesAuth);
+app.use('/', routesAuth);
 
 // Tratamento centralizado de erros
 app.use(tratarErro);

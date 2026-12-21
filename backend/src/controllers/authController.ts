@@ -82,4 +82,28 @@ export class AuthController {
             });
         }
     };
+    logout = async (req:Request,res:Response)=>{
+        try{
+            const usuarioId = res.locals.usuarioId;
+            const tokenPayload = res.locals.tokenPayload;
+            const { idSessao } = req.body;
+
+            await this.authService.logout(
+                usuarioId,
+                idSessao,
+                tokenPayload
+            );
+            return res.status(200).json({
+            mensagem: 'Logout realizado com sucesso.'
+            });
+        }
+        catch(error){
+            console.error(error);
+
+            return res.status(500).json({
+                mensagem: 'Erro interno ao realizar logout.'
+            });
+        }
+    }
+    
 }
