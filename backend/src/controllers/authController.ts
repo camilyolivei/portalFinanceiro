@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { AuthService } from '../services/authService.js';
-import { ErroValidacao, ErroNaoEncontrado } from '../utils/erros.js';
-import { TentativasLoginService } from '../services/tentativasLoginService.js';
+import { ErroValidacao } from '../utils/erros.js';
+import { TentativasLoginService, type ReservaLogin } from '../services/tentativasLoginService.js';
 
 export class AuthController {
 
@@ -11,9 +11,11 @@ export class AuthController {
     /* Login */
     login = async (req: Request, res: Response) => {
 
-        const ip: string = req.ip ?? req.socket.remoteAddress ?? '';
+        let reserva: ReservaLogin | undefined;
 
         try {
+            const ip = req.ip ?? req.socket.remoteAddress;
+
             if (!ip) {
                 throw new Error('Não foi possível identificar o IP da requisição.');
             }
@@ -21,6 +23,7 @@ export class AuthController {
             if (!req.is('application/json')) {
                 throw new ErroValidacao('E-mail inválido.');
             }
+
             const { email, password } = req.body ?? {};
 
             if (typeof email !== 'string' || !email.trim()) {
@@ -31,35 +34,55 @@ export class AuthController {
                 throw new ErroValidacao('Senha inválida.');
             }
 
-            const resultado = await this.authService.login(email, password);
+            const usuario = await this.authService.buscarUsuarioLogin(email);
 
-            try 
-            {
-                await this.tentativasLoginService.limparTentativas(ip);
-            } 
-            catch (erroRedis) 
-            {
+            // Reserva a tentativa antes de comparar a senha
+            const resultado = await this.tentativasLoginService.reservarTentativa(
+                ip,
+                usuario?.id
+            );
+
+            if (!resultado.permitido) {
+                res.setHeader('Retry-After', String(resultado.tempoRestante));
+
+                return res.status(429).json({
+                    mensagem: 'Muitas tentativas. Tente novamente mais tarde.'
+                });
+            }
+
+            reserva = resultado.reserva;
+
+            const senhaValida = usuario !== undefined &&
+                await this.authService.validarSenha(password, usuario.password);
+
+            if (!senhaValida) {
+                try {
+                    await this.tentativasLoginService.registrarFalha(reserva);
+                    reserva = undefined;
+                } catch (erroRedis) {
+                    console.error('Erro ao registrar tentativa de login:', erroRedis);
+                }
+
+                return res.status(401).json({
+                    mensagem: 'E-mail ou senha incorretos.'
+                });
+            }
+
+            const dadosLogin = await this.authService.gerarTokens(usuario);
+
+            try {
+                await this.tentativasLoginService.registrarSucesso(reserva);
+                reserva = undefined;
+            } catch (erroRedis) {
                 console.error('Erro ao limpar tentativas de login:', erroRedis);
             }
 
             return res.status(200).json({
                 mensagem: 'Login realizado com sucesso!',
-                ...resultado
+                ...dadosLogin
             });
 
         } catch (error) {
-            if (error instanceof ErroNaoEncontrado) {
-                if (ip) {
-                    try {
-                        await this.tentativasLoginService.registrarFalha(ip);
-                    } catch (erroRedis) {
-                        console.error('Erro ao registrar tentativa de login:', erroRedis);
-                    }
-                }
-
-                return res.status(401).json({ mensagem: error.message });
-            }
-
             if (error instanceof ErroValidacao) {
                 return res.status(400).json({ mensagem: error.message });
             }
@@ -69,13 +92,23 @@ export class AuthController {
             return res.status(500).json({
                 mensagem: 'Erro interno ao realizar login.'
             });
+
+        } finally {
+            // Só existe reserva aqui se ocorreu um erro inesperado
+            if (reserva) {
+                try {
+                    await this.tentativasLoginService.liberarReserva(reserva);
+                } catch (erroRedis) {
+                    console.error('Erro ao liberar reserva de login:', erroRedis);
+                }
+            }
         }
     };
 
     /* Renovar sessão */
     refresh = async (req: Request, res: Response) => {
         try {
-            const { id, idSessao, refreshToken } = req.body;
+            const { id, idSessao, refreshToken } = req.body ?? {};
 
             if (
                 !Number.isSafeInteger(id) ||

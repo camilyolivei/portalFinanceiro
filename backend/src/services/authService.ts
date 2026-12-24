@@ -1,35 +1,33 @@
 import bcrypt from 'bcrypt';
 import { UsuarioRepository } from '../repositories/usuarioRepository.js';
 import { TokenService } from '../utils/TokenService.js';
-import { ErroNaoEncontrado } from '../utils/erros.js';
 import type { TokenPayload } from '../interfaces/tokenInterface.js';
+import type { Usuario } from '../interfaces/usuarioInterface.js';
+
+type UsuarioLogin = Pick<Usuario, 'id' | 'nome' | 'email' | 'password'>;
 
 export class AuthService {
 
     private usuarioRepository = new UsuarioRepository();
     private tokenService = new TokenService();
 
-    /* Login */
-    login = async (email: string, senha: string) => {
+    /* Login: busca o usuário (undefined se o e-mail não existir) */
+    buscarUsuarioLogin = async (email: string) => {
 
         if (/[\u0000-\u001F\u007F]/.test(email)) {
-            throw new ErroNaoEncontrado('E-mail ou senha incorretos.');
+            return undefined;
         }
 
-        const usuario = await this.usuarioRepository.login(email);
+        return await this.usuarioRepository.login(email);
+    };
 
-        if (!usuario) {
-            throw new ErroNaoEncontrado('E-mail ou senha incorretos.');
-        }
+    /* Login: compara a senha */
+    validarSenha = async (senha: string, senhaHash: string) => {
+        return await bcrypt.compare(senha, senhaHash);
+    };
 
-        const senhaValida = await bcrypt.compare(
-            senha,
-            usuario.password
-        );
-
-        if (!senhaValida) {
-            throw new ErroNaoEncontrado('E-mail ou senha incorretos.');
-        }
+    /* Login: gera os tokens e armazena a sessão */
+    gerarTokens = async (usuario: UsuarioLogin) => {
 
         const acessToken = this.tokenService.gerarAcessToken(usuario.id);
 

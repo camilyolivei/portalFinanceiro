@@ -109,23 +109,31 @@ export class UsuarioService{
 
     private validarSenha(password: string) {
 
-        if(password.trim().length === 0){
-        throw new ErroValidacao("Informe uma senha.");
+        if (password.trim().length === 0) {
+            throw new ErroValidacao('Informe uma senha.');
         }
-        if(password.length < 8){
-        throw new ErroValidacao("A senha deve possuir no mínimo 8 caracteres")
+
+        if (password.length < 8) {
+            throw new ErroValidacao('A senha deve possuir no mínimo 8 caracteres.');
         }
+
+        if (Buffer.byteLength(password, 'utf8') > 72) {
+            throw new ErroValidacao('A senha não pode ultrapassar 72 bytes.');
+        }
+
         const possuiMaiuscula = /[A-Z]/.test(password);
         const possuiMinuscula = /[a-z]/.test(password);
         const possuiNumero = /[0-9]/.test(password);
         const possuiEspecial = /[^a-zA-Z0-9]/.test(password);
-        if(!possuiMaiuscula || !possuiMinuscula || !possuiEspecial || !possuiNumero){
-        throw new ErroValidacao(
-                "A senha deve conter letra maiúscula, minúscula, número e caractere especial."
+
+        if (!possuiMaiuscula || !possuiMinuscula || !possuiEspecial || !possuiNumero) {
+            throw new ErroValidacao(
+                'A senha deve conter letra maiúscula, minúscula, número e caractere especial.'
             );
         }
+
         return password;
-    }
+}
 
 
 

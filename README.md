@@ -496,13 +496,39 @@ Resposta de sucesso: HTTP `200`, com usuário e tokens. O nome atual da propried
 
 #### Limite de tentativas de login
 
-O login permite até cinco falhas consecutivas por endereço IP. E-mail inexistente e senha incorreta contam como falhas; erros de validação, como ausência de e-mail ou senha, não contam.
+O limite é de cinco tentativas por endereço IP e, quando o e-mail corresponde a uma conta existente, também por usuário. E-mails inexistentes são limitados pelo IP. Requisições com dados inválidos (por exemplo, sem e-mail ou senha) são rejeitadas antes de reservar uma tentativa e não contam como falha.
 
-As cinco tentativas com credenciais incorretas recebem HTTP `401`. Ao atingir a quinta falha, as próximas requisições de login daquele IP recebem HTTP `429` antes da validação das credenciais. Portanto, mesmo uma senha correta será bloqueada durante esse período.
+Antes de comparar a senha, o controller consulta o usuário e reserva atomicamente uma tentativa no Redis. A reserva conta para o limite enquanto a senha está sendo verificada; por isso, requisições simultâneas não conseguem todas passar pela verificação antes de o contador ser atualizado. Uma senha incorreta transforma a reserva em falha e retorna HTTP `401`. Uma requisição que excederia o limite retorna HTTP `429` sem comparar a senha. Essa resposta inclui `Retry-After`, em segundos.
 
-O bloqueio dura 15 minutos contados a partir da falha mais recente. Cada nova falha renova esse prazo; as requisições já bloqueadas não o renovam. Após o prazo, o contador expira e o IP pode tentar novamente. Um login bem-sucedido antes de atingir o limite limpa o contador.
+As falhas expiram após 15 minutos desde a falha mais recente; cada nova senha incorreta renova esse prazo. Requisições já bloqueadas não o renovam. As reservas pendentes expiram após 30 segundos para evitar que uma interrupção deixe uma tentativa reservada indefinidamente. Um login bem-sucedido remove as falhas e a reserva do IP e, quando aplicável, do usuário.
 
-Exemplo: duas senhas incorretas, um login bem-sucedido e depois cinco novas senhas incorretas deixam o contador em cinco; a tentativa seguinte recebe HTTP `429`.
+Exemplo: se 30 requisições com senha incorreta chegarem simultaneamente do mesmo IP para uma conta existente, até cinco podem reservar tentativas e comparar a senha. Essas cinco retornam HTTP `401`; as outras 25 retornam HTTP `429`. O resumo abaixo representa a contagem feita pelo cliente de teste — a API responde individualmente a cada requisição:
+
+```json
+{
+  "requisicoes_simultaneas": 30,
+  "respostas": {
+    "401": 5,
+    "429": 25
+  }
+}
+```
+
+Exemplo de resposta de uma requisição bloqueada:
+
+```http
+HTTP/1.1 429 Too Many Requests
+Retry-After: 1
+Content-Type: application/json
+```
+
+```json
+{
+  "mensagem": "Muitas tentativas. Tente novamente mais tarde."
+}
+```
+
+O valor de `Retry-After` varia: requisições bloqueadas enquanto as cinco reservas ainda estão em andamento podem receber uma espera curta; depois que as falhas são registradas, ele informa o tempo restante do bloqueio.
 
 ### Listagem, busca e consulta
 
@@ -629,7 +655,7 @@ Respostas comuns implementadas:
 | `201` | Cadastro bem-sucedido |
 | `400` | Dados de entrada inválidos ou validação recusada |
 | `401` | Credenciais incorretas ou token ausente, inválido, expirado ou bloqueado |
-| `429` | Tentativa de login bloqueada após cinco falhas consecutivas do mesmo IP |
+| `429` | Tentativa de login bloqueada pelo limite de falhas do IP ou da conta |
 | `404` | Usuário ou resultado de busca não encontrado |
 | `409` | CPF ou e-mail já cadastrado |
 | `500` | Falha interna, por exemplo erro inesperado no banco ou Redis |
