@@ -54,6 +54,16 @@ export class UsuarioController {
                     mensagem: error.message
                 });
             }
+            if (
+                typeof error === 'object' &&
+                error !== null &&
+                'type' in error &&
+                error.type === 'entity.too.large'
+            ) {
+                return res.status(413).json({
+                    mensagem: 'O corpo da requisição é grande demais.'
+                });
+            }
 
             return res.status(500).json({
                 mensagem: 'Erro interno ao cadastrar usuário.'
@@ -92,7 +102,7 @@ export class UsuarioController {
             if (!Number.isInteger(id) || id <= 0) {
                 throw new ErroValidacao('Informe um ID válido.');
             }
-
+            
             if (id !== usuarioId) {
                 return res.status(403).json({
                     mensagem: 'Você não tem permissão para consultar este usuário.'

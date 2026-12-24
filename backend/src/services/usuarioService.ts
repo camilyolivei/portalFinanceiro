@@ -92,6 +92,10 @@ export class UsuarioService{
         if (email.length > 150) {
             throw new ErroValidacao("O e-mail deve possuir no máximo 150 caracteres.");
         }
+        
+        if (/[\u0000-\u001F\u007F]/.test(email)) {
+            throw new ErroValidacao("Informe um e-mail válido.");
+        }
 
         const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 

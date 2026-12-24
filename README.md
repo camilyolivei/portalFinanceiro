@@ -494,6 +494,16 @@ Resposta de sucesso: HTTP `200`, com usuário e tokens. O nome atual da propried
 
 > **Somente para a base de teste:** a resposta atual inclui o hash da senha dentro dos dados do usuário, conforme decisão do projeto. Não exponha esse hash em produção.
 
+#### Limite de tentativas de login
+
+O login permite até cinco falhas consecutivas por endereço IP. E-mail inexistente e senha incorreta contam como falhas; erros de validação, como ausência de e-mail ou senha, não contam.
+
+As cinco tentativas com credenciais incorretas recebem HTTP `401`. Ao atingir a quinta falha, as próximas requisições de login daquele IP recebem HTTP `429` antes da validação das credenciais. Portanto, mesmo uma senha correta será bloqueada durante esse período.
+
+O bloqueio dura 15 minutos contados a partir da falha mais recente. Cada nova falha renova esse prazo; as requisições já bloqueadas não o renovam. Após o prazo, o contador expira e o IP pode tentar novamente. Um login bem-sucedido antes de atingir o limite limpa o contador.
+
+Exemplo: duas senhas incorretas, um login bem-sucedido e depois cinco novas senhas incorretas deixam o contador em cinco; a tentativa seguinte recebe HTTP `429`.
+
 ### Listagem, busca e consulta
 
 - `GET http://localhost:3000/usuarios` lista usuários autenticados.
@@ -619,6 +629,7 @@ Respostas comuns implementadas:
 | `201` | Cadastro bem-sucedido |
 | `400` | Dados de entrada inválidos ou validação recusada |
 | `401` | Credenciais incorretas ou token ausente, inválido, expirado ou bloqueado |
+| `429` | Tentativa de login bloqueada após cinco falhas consecutivas do mesmo IP |
 | `404` | Usuário ou resultado de busca não encontrado |
 | `409` | CPF ou e-mail já cadastrado |
 | `500` | Falha interna, por exemplo erro inesperado no banco ou Redis |

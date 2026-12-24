@@ -12,6 +12,10 @@ export class AuthService {
     /* Login */
     login = async (email: string, senha: string) => {
 
+        if (/[\u0000-\u001F\u007F]/.test(email)) {
+            throw new ErroNaoEncontrado('E-mail ou senha incorretos.');
+        }
+
         const usuario = await this.usuarioRepository.login(email);
 
         if (!usuario) {

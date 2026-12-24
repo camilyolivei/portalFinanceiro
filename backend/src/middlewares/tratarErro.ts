@@ -13,8 +13,12 @@ export const tratarErro = (
         });
     }
 
+     if (error?.type === 'entity.too.large') {
+        return res.status(413).json({
+            mensagem: 'O corpo da requisição é grande demais.'
+        });
+    }
     console.error(error);
-
     return res.status(500).json({
         mensagem: 'Erro interno do servidor.'
     });

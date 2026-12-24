@@ -4,8 +4,7 @@ import routesAuth from './routes/routesAuth.js';
 import { tratarErro } from './middlewares/tratarErro.js';
 
 export const app = express();
-
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 app.use('/', routesUsuario);
 app.use('/', routesAuth);
