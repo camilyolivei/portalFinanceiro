@@ -241,7 +241,7 @@ export class UsuarioController {
             const id: number = Number(req.params.id);
             const usuarioId: number = res.locals.usuarioId;
 
-            if (!Number.isInteger(id) || id <= 0) {
+            if (!Number.isSafeInteger(id) || id <= 0) {
                 throw new ErroValidacao('Informe um ID válido.');
             }
             if (id !== usuarioId) {

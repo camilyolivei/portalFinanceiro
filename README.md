@@ -14,6 +14,7 @@ Documentação do backend da API de usuários do Portal Financeiro. Este README 
 - [Comandos do projeto](#comandos-do-projeto)
 - [Como a aplicação está organizada](#como-a-aplicação-está-organizada)
 - [Autenticação e tokens](#autenticação-e-tokens)
+- [Regras de negócio e decisões de segurança](#regras-de-negócio-e-decisões-de-segurança)
 - [Rotas da API](#rotas-da-api)
 - [Testes das rotas pelo Postman](#testes-das-rotas-pelo-postman)
 - [Validações e respostas](#validações-e-respostas)
@@ -299,7 +300,7 @@ TTL: tempo restante do access token
 
 Ao validar um access token, `verificarAcessToken` consulta essa chave. Se o `jti` estiver bloqueado, a autenticação é recusada mesmo que o JWT ainda não tenha expirado.
 
-> O método `invalidarTokens` está implementado, mas atualmente não há uma rota de logout ligada a ele. Assim, o bloqueio só ocorre quando esse método é chamado por algum fluxo da aplicação.
+O endpoint protegido `POST /logout` usa `invalidarTokens`: remove do Redis o refresh token da sessão informada e bloqueia o access token atual até o vencimento. Depois do logout, o mesmo access token não pode ser reutilizado; por isso, repetir o logout com esse token retorna HTTP `401`.
 
 A conexão é criada em `backend/src/config/redis.ts` a partir de `REDIS_URL`. O código aceita uma URL Redis. Exemplos de formato:
 
@@ -381,13 +382,14 @@ Os principais arquivos do backend:
 | Arquivo | Responsabilidade |
 |---|---|
 | `src/server.ts` | Carrega o ambiente e inicia o servidor HTTP |
-| `src/app.ts` | Configura o Express, o parser JSON e monta as rotas na raiz (`/`) |
+| `src/app.ts` | Configura o Express, o parser JSON, monta as rotas e registra o tratamento de rotas inexistentes |
 | `src/routes/routesUsuario.ts` | Declara os endpoints e quais exigem autenticação |
 | `src/controllers/usuarioController.ts` | Recebe requisições, valida entradas e monta respostas HTTP |
 | `src/services/usuarioService.ts` | Regras de negócio, validações, bcrypt e fluxo de login |
+| `src/services/TokenService.ts` | Geração, verificação, renovação e invalidação de tokens |
 | `src/repositories/usuarioRepository.ts` | Consultas SQL no PostgreSQL |
-| `src/middlewares/autenticar.ts` | Valida o header Bearer e carrega dados do token |
-| `src/utils/TokenService.ts` | Geração, verificação, renovação e invalidação de tokens |
+| `src/middlewares/autenticar.ts` | Valida o header Bearer, o token e a existência do usuário |
+| `src/middlewares/naoEncontrado.ts` | Devolve HTTP `404` para rotas inexistentes |
 | `src/config/database.ts` | Pool de conexões PostgreSQL |
 | `src/config/redis.ts` | Conexão com Redis |
 | `src/interfaces/usuarioInterface.ts` | Tipo TypeScript de usuário |
@@ -436,6 +438,24 @@ A rotação atômica impede que duas requisições concorrentes usem o mesmo ref
 4. Guarde os novos valores `tokens.token` e `tokens.refreshToken`. A rota mantém o mesmo `idSessao`; continue enviando-o no próximo refresh.
 5. O refresh token anterior deixa de ser válido após uma rotação bem-sucedida.
 
+## Regras de negócio e decisões de segurança
+
+### Tentativas de login
+
+O login permite até cinco tentativas incorretas por endereço IP e, quando o e-mail pertence a uma conta existente, também por usuário. Ao atingir o limite, novas tentativas são recusadas com HTTP `429` por 15 minutos. Um login bem-sucedido limpa as falhas registradas. Requisições bloqueadas não prolongam o prazo.
+
+Foi aceita a possibilidade de uma pessoa provocar o bloqueio temporário da conta de outra ao enviar senhas incorretas. A decisão do projeto é manter o limite atual pela proteção contra tentativas ilimitadas de adivinhar senhas, sem adicionar mecanismos mais complexos neste momento. Os detalhes de contagem e concorrência estão em [Limite de tentativas de login](#limite-de-tentativas-de-login).
+
+### Validação de tokens e logout
+
+Falhas de validação do access token — incluindo token sem identificador esperado, expirado ou revogado após o logout — são recusadas com HTTP `401` e mensagem genérica `Token inválido ou expirado.`. A mensagem não diferencia a causa da rejeição, para não expor detalhes internos. O logout exige um access token válido e o `idSessao`; após concluído, o mesmo access token não pode ser usado para repetir a operação.
+
+### Acesso e exclusão de usuários
+
+As operações individuais por ID — consulta, atualização e exclusão — são limitadas à conta do usuário autenticado. Na exclusão, um ID não positivo ou que não seja um inteiro seguro é tratado como entrada inválida (HTTP `400`). Um ID válido que não corresponde ao usuário autenticado retorna HTTP `403`, sem consultar se a conta de outra pessoa existe; essa resposta evita revelar a existência de contas alheias.
+
+Quando o usuário exclui a própria conta, o middleware de autenticação verifica a existência do usuário no PostgreSQL em cada requisição protegida. Como a conta já não existe, o token associado a ela é recusado com HTTP `401`; assim, tentar excluir a conta novamente ou consultá-la com esse token também resulta em `401`, e não em `404`.
+
 ## Rotas da API
 
 Base URL local: `http://localhost:3000`
@@ -452,6 +472,7 @@ O arquivo `backend/src/app.ts` monta o roteador na raiz (`/`). As rotas pública
 | `PATCH` | `/usuarios/:id` | Bearer | Atualiza nome, e-mail, CPF e/ou data de nascimento |
 | `DELETE` | `/usuarios/:id` | Bearer | Exclui um usuário |
 | `POST` | `/refresh` | Refresh token no corpo | Renova access e refresh tokens |
+| `POST` | `/logout` | Bearer e ID da sessão no corpo | Encerra a sessão e invalida os tokens |
 
 Monte a URL completa juntando a base URL ao caminho da tabela. Por exemplo, para listar usuários, use `GET http://localhost:3000/usuarios`. Nas rotas protegidas, envie:
 
@@ -536,7 +557,7 @@ O valor de `Retry-After` varia: requisições bloqueadas enquanto as cinco reser
 - `GET http://localhost:3000/usuarios/buscar?nome=Maria` procura nomes contendo o termo informado.
 - `GET http://localhost:3000/usuarios/15` consulta um usuário pelo ID.
 
-Todas exigem access token. A listagem inclui dados pessoais, como CPF e e-mail. No código atual, qualquer usuário autenticado consegue consultar a lista e requisitar outros IDs; não há verificação de propriedade do registro ou papel administrativo.
+Todas exigem access token. A consulta individual, a atualização e a exclusão verificam que o ID solicitado corresponde ao usuário autenticado. A listagem pode incluir dados pessoais, como CPF e e-mail.
 
 ### Atualização
 
@@ -655,10 +676,12 @@ Respostas comuns implementadas:
 | `201` | Cadastro bem-sucedido |
 | `400` | Dados de entrada inválidos ou validação recusada |
 | `401` | Credenciais incorretas ou token ausente, inválido, expirado ou bloqueado |
+| `403` | ID válido de uma conta diferente da conta autenticada |
 | `429` | Tentativa de login bloqueada pelo limite de falhas do IP ou da conta |
-| `404` | Usuário ou resultado de busca não encontrado |
+| `404` | Rota ou recurso não encontrado, quando a autorização permite consultar o recurso |
 | `409` | CPF ou e-mail já cadastrado |
-| `500` | Falha interna, por exemplo erro inesperado no banco ou Redis |
+| `500` | Falha interna inesperada |
+| `503` | Serviço temporariamente indisponível, por exemplo por falha de conexão com o Redis |
 
-O middleware verifica que o header usa o formato `Bearer <token>`. Tokens JWT malformados ou expirados são convertidos em resposta `401`.
+O middleware verifica que o header usa o formato `Bearer <token>` e confirma que o usuário do token ainda existe no PostgreSQL. Tokens JWT inválidos, expirados ou revogados e tokens associados a usuários excluídos são recusados com HTTP `401`.
 
