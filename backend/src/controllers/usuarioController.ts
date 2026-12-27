@@ -239,7 +239,7 @@ export class UsuarioController {
 
             if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) {
                 return res.status(400).json({
-                    mensagem: 'ID inválido.'
+                    mensagem: 'Informe um ID válido.'
                 });
             }
             if (id !== usuarioId) {
