@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { randomUUID, createHash } from 'crypto';
 import { redis } from '../config/redis.js';
-import { ErroValidacao } from './erros.js';
+import { ErroValidacao } from '../utils/erros.js';
 import type { TokenPayload } from '../interfaces/tokenInterface.js';
 
 

@@ -73,7 +73,14 @@ export class UsuarioController {
 
     lerUsuarios = async (req: Request, res: Response) => {
         try {
+             const id: number = Number(req.params.id);
+             if(!id){
+                return res.status(404).json({
+                    message:"Id não existe pode ter sido excluido"
+                })
+             }
             const usuarios = await this.usuarioService.lerUsuarios();
+            
 
             const todosUsuarios = usuarios.map(({ data_criacao, ...usuario }) => ({
                 ...usuario,
@@ -232,9 +239,15 @@ export class UsuarioController {
     deletarUsuario = async (req: Request, res: Response) => {
         try {
             const id: number = Number(req.params.id);
+            const usuarioId: number = res.locals.usuarioId;
 
             if (!Number.isInteger(id) || id <= 0) {
                 throw new ErroValidacao('Informe um ID válido.');
+            }
+            if (id !== usuarioId) {
+                return res.status(403).json({
+                    mensagem: 'Você não tem permissão para excluir este usuário.'
+                });
             }
 
             const usuario = await this.usuarioService.deletarUsuario(id);

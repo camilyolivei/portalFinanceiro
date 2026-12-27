@@ -8,3 +8,6 @@ export const pool = new Pool({
     password: process.env.DB_PASSWORD,
     database: process.env.DB_DATABASE
 });
+pool.on('error', (error) => {
+    console.error('Erro inesperado na conexão com PostgreSQL:', error.message);
+});

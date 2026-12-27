@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import { UsuarioRepository } from '../repositories/usuarioRepository.js';
-import { TokenService } from '../utils/TokenService.js';
+import { TokenService } from './TokenService.js';
 import type { TokenPayload } from '../interfaces/tokenInterface.js';
 import type { Usuario } from '../interfaces/usuarioInterface.js';
 

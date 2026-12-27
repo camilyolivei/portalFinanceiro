@@ -25,6 +25,14 @@ export const tratarErro = (
             mensagem: 'Informe um ID válido.'
         });
     }
+    if (error?.name === 'MaxRetriesPerRequestError' ||
+        error?.code === 'ECONNREFUSED' ||
+        error?.code === 'ETIMEDOUT') {
+
+        return res.status(503).json({
+            mensagem: 'Serviço temporariamente indisponível.'
+        });
+    }
 
     console.error(error);
 

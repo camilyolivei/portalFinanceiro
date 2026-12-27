@@ -6,4 +6,8 @@ if (!url) {
     throw new Error('REDIS_URL não configurado.');
 }
 
-export const redis = new Redis(url);
+export const redis = new Redis(url, {
+    connectTimeout: 5000,
+    maxRetriesPerRequest: 1,
+    enableOfflineQueue: false
+});
