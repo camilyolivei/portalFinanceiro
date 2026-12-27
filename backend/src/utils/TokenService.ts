@@ -156,6 +156,18 @@ export class TokenService {
         idSessao: string,
         refreshToken: string
     ) => {
+         if (!Number.isSafeInteger(id) || id <= 0) {
+            throw new ErroValidacao('ID de usuário inválido.');
+        }
+
+        if (typeof idSessao !== 'string' || !idSessao.trim()) {
+            throw new ErroValidacao('Informe o ID da sessão.');
+        }
+
+        if (typeof refreshToken !== 'string' || !refreshToken.trim()) {
+            throw new ErroValidacao('Informe o Refresh Token.');
+        }
+
 
         const hashAtual = createHash('sha256')
             .update(refreshToken)
@@ -203,16 +215,36 @@ export class TokenService {
         return { refreshToken: novoRefreshToken };
     };
 
-    /* Invalidar Refresh Token e Access Token*/
-
     invalidarTokens = async (
         id: number,
         idSessao: string,
         payload: TokenPayload
     ) => {
-        await this.bloquearToken(payload);
+        if (!Number.isSafeInteger(id) || id <= 0) {
+            throw new ErroValidacao('ID de usuário inválido.');
+        }
 
-        await redis.del(`refresh:${id}:${idSessao}`);
+        if (typeof idSessao !== 'string' || !idSessao.trim()) {
+            throw new ErroValidacao('Informe o ID da sessão.');
+        }
+
+        if (
+            typeof payload.jti !== 'string' ||
+            typeof payload.exp !== 'number'
+        ) {
+            throw new ErroValidacao('Token inválido.');
+        }
+
+        // Remove somente a sessão pertencente ao usuário autenticado.
+        const resultado = await redis.del(`refresh:${id}:${idSessao}`);
+
+        // Se a sessão não existir para esse usuário, rejeita o logout.
+        if (resultado === 0) {
+            throw new ErroValidacao('Sessão não encontrada.');
+        }
+
+        // Bloqueia o Access Token atual.
+        await this.bloquearToken(payload);
 
         return true;
     };

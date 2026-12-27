@@ -178,11 +178,23 @@ export class UsuarioController {
     atualizarUsuario = async (req: Request, res: Response) => {
         try {
             const id: number = Number(req.params.id);
+            const usuarioId: number = res.locals.usuarioId;
             const { nome, email, cpf, data_nascimento } = req.body ?? {};
 
-            if (!Number.isInteger(id) || id <= 0) {
+            if (!Number.isSafeInteger(id) || id <= 0) {
                 throw new ErroValidacao('Informe um ID válido.');
             }
+
+            if (id > 2147483647) {
+                throw new ErroNaoEncontrado('Usuário não encontrado.');
+            }
+
+            if (id !== usuarioId) {
+                return res.status(403).json({
+                    mensagem: 'Você não tem permissão para atualizar este usuário.'
+                });
+            }
+           
 
             const usuario = await this.usuarioService.atualizaUsuario(
                 id,
@@ -194,7 +206,7 @@ export class UsuarioController {
 
             return res.status(200).json({
                 mensagem: 'Usuário atualizado com sucesso!',
-                usuario: usuario
+                usuario
             });
 
         } catch (error) {
