@@ -1,5 +1,6 @@
 
 import type { Request, Response, NextFunction } from 'express';
+import { redis } from '../config/redis.js';
 
 export const tratarErro = (
     error: any,
@@ -29,6 +30,11 @@ export const tratarErro = (
         error?.code === 'ECONNREFUSED' ||
         error?.code === 'ETIMEDOUT') {
 
+        return res.status(503).json({
+            mensagem: 'Serviço temporariamente indisponível.'
+        });
+    }
+    if (redis.status !== 'ready') {
         return res.status(503).json({
             mensagem: 'Serviço temporariamente indisponível.'
         });

@@ -73,12 +73,7 @@ export class UsuarioController {
 
     lerUsuarios = async (req: Request, res: Response) => {
         try {
-             const id: number = Number(req.params.id);
-             if(!id){
-                return res.status(404).json({
-                    message:"Id não existe pode ter sido excluido"
-                })
-             }
+            
             const usuarios = await this.usuarioService.lerUsuarios();
             
 
@@ -241,8 +236,11 @@ export class UsuarioController {
             const id: number = Number(req.params.id);
             const usuarioId: number = res.locals.usuarioId;
 
-            if (!Number.isSafeInteger(id) || id <= 0) {
-                throw new ErroValidacao('Informe um ID válido.');
+
+            if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) {
+                return res.status(400).json({
+                    mensagem: 'ID inválido.'
+                });
             }
             if (id !== usuarioId) {
                 return res.status(403).json({

@@ -1,12 +1,15 @@
 import type { Request, Response } from 'express';
 import { AuthService } from '../services/authService.js';
-import { ErroValidacao } from '../utils/erros.js';
+import { ErroValidacao , ErroNaoEncontrado} from '../utils/erros.js';
 import { TentativasLoginService, type ReservaLogin } from '../services/tentativasLoginService.js';
+import { UsuarioService } from '../services/usuarioService.js';
+import { redis } from '../config/redis.js';
 
 export class AuthController {
 
     private authService = new AuthService();
     private tentativasLoginService = new TentativasLoginService();
+    private usuarioService = new UsuarioService();
 
     /* Login */
     login = async (req: Request, res: Response) => {
@@ -86,6 +89,11 @@ export class AuthController {
             if (error instanceof ErroValidacao) {
                 return res.status(400).json({ mensagem: error.message });
             }
+            if (redis.status !== 'ready') {
+                return res.status(503).json({
+                    mensagem: 'Serviço temporariamente indisponível.'
+                });
+            }
 
             console.error(error);
 
@@ -113,12 +121,25 @@ export class AuthController {
             if (
                 !Number.isSafeInteger(id) ||
                 id <= 0 ||
+                id > 2147483647 ||
                 typeof idSessao !== 'string' ||
                 typeof refreshToken !== 'string' ||
                 !idSessao.trim() ||
                 !refreshToken.trim()
             ) {
                 throw new ErroValidacao('Dados para renovação inválidos.');
+            }
+
+            try {
+                await this.usuarioService.lerUmUsuario(id);
+            } catch (error) {
+                if (error instanceof ErroNaoEncontrado) {
+                    throw new ErroValidacao(
+                        'Refresh Token inválido, expirado ou já utilizado.'
+                    );
+                }
+
+                throw error;
             }
 
             const tokens = await this.authService.renovarSessao(
@@ -144,6 +165,7 @@ export class AuthController {
             });
         }
     };
+
     logout = async (req: Request, res: Response) => {
     try {
         const usuarioId = res.locals.usuarioId;
