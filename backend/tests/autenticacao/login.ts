@@ -2,8 +2,8 @@ import "dotenv/config";
 import pg from "pg";
 import test, { after, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import { redis } from "../config/redis.js";
- 
+import { redis } from "../../src/config/redis.js";
+
 // Só estas contas são apagadas do banco
 const emails = [
   "camily.teste@example.com",
@@ -11,7 +11,7 @@ const emails = [
   "luiz.teste@example.com",
   "longa.teste@example.com",
 ];
- 
+
 async function apagar() {
   const db = new pg.Client({
     host: process.env.DB_HOST,
@@ -24,7 +24,7 @@ async function apagar() {
   await db.query("DELETE FROM usuario WHERE LOWER(email) = ANY($1)", [emails]);
   await db.end();
 }
- 
+
 const usuarios = [
   {
     nome: "Camily teste",
@@ -48,12 +48,12 @@ const usuarios = [
     data_nascimento: "1995-03-15",
   },
 ];
- 
+
 // Espera a conexão com o Redis
 if (redis.status !== "ready") {
   await new Promise((pronto) => redis.once("ready", pronto));
 }
- 
+
 // A API bloqueia o login depois de 5 erros. Aqui os erros deste computador
 // são apagados do Redis, para um teste não bloquear o outro.
 async function zerarTentativas() {
@@ -62,10 +62,10 @@ async function zerarTentativas() {
     await redis.del(`login:tentativas:reservas:ip:${ip}`);
   }
 }
- 
+
 before(async () => {
   await apagar();
- 
+
   for (const usuario of usuarios) {
     await fetch("http://localhost:3000/", {
       method: "POST",
@@ -76,12 +76,12 @@ before(async () => {
 });
 beforeEach(zerarTentativas); // roda antes de cada teste
 after(apagar); // apaga depois dos testes
- 
+
 after(async () => {
   await zerarTentativas();
   redis.disconnect();
 });
- 
+
 for (const usuario of usuarios) {
   test(`Login usuário(a): ${usuario.nome}`, async () => {
     const resposta = await fetch("http://localhost:3000/login", {
@@ -90,13 +90,13 @@ for (const usuario of usuarios) {
       body: JSON.stringify(usuario),
     });
     const dados: any = await resposta.json();
- 
+
     assert.equal(resposta.status, 200);
     assert.equal(dados.mensagem, "Login realizado com sucesso!");
     assert.equal(dados.usuario.nome, usuario.nome);
   });
 }
- 
+
 const loginsValidos = [
   {
     teste: "Login com e-mail em maiúsculas",
@@ -109,7 +109,7 @@ const loginsValidos = [
     password: "Senha#Forte123",
   },
 ];
- 
+
 for (const item of loginsValidos) {
   test(item.teste, async () => {
     const resposta = await fetch("http://localhost:3000/login", {
@@ -118,12 +118,12 @@ for (const item of loginsValidos) {
       body: JSON.stringify({ email: item.email, password: item.password }),
     });
     const dados: any = await resposta.json();
- 
+
     assert.equal(resposta.status, 200);
     assert.equal(dados.mensagem, "Login realizado com sucesso!");
   });
 }
- 
+
 const loginsErrados = [
   {
     teste: "Login com senha errada",
@@ -156,7 +156,7 @@ const loginsErrados = [
     password: "Senha#Forte123",
   },
 ];
- 
+
 for (const item of loginsErrados) {
   test(item.teste, async () => {
     const resposta = await fetch("http://localhost:3000/login", {
@@ -165,12 +165,12 @@ for (const item of loginsErrados) {
       body: JSON.stringify({ email: item.email, password: item.password }),
     });
     const dados: any = await resposta.json();
- 
+
     assert.equal(resposta.status, 401);
     assert.equal(dados.mensagem, "E-mail ou senha incorretos.");
   });
 }
- 
+
 const loginsInvalidos = [
   {
     teste: "Login sem e-mail",
@@ -209,7 +209,7 @@ const loginsInvalidos = [
     mensagem: "Senha inválida.",
   },
 ];
- 
+
 for (const item of loginsInvalidos) {
   test(item.teste, async () => {
     const resposta = await fetch("http://localhost:3000/login", {
@@ -218,12 +218,12 @@ for (const item of loginsInvalidos) {
       body: JSON.stringify({ email: item.email, password: item.password }),
     });
     const dados: any = await resposta.json();
- 
+
     assert.equal(resposta.status, 400);
     assert.equal(dados.mensagem, item.mensagem);
   });
 }
- 
+
 test("Login com corpo vazio", async () => {
   const resposta = await fetch("http://localhost:3000/login", {
     method: "POST",
@@ -231,21 +231,21 @@ test("Login com corpo vazio", async () => {
     body: JSON.stringify({}),
   });
   const dados: any = await resposta.json();
- 
+
   assert.equal(resposta.status, 400);
   assert.equal(dados.mensagem, "E-mail inválido.");
 });
- 
+
 test("Login sem corpo", async () => {
   const resposta = await fetch("http://localhost:3000/login", {
     method: "POST",
   });
   const dados: any = await resposta.json();
- 
+
   assert.equal(resposta.status, 400);
   assert.equal(dados.mensagem, "E-mail inválido.");
 });
- 
+
 test("Login enviando texto em vez de JSON", async () => {
   const resposta = await fetch("http://localhost:3000/login", {
     method: "POST",
@@ -253,11 +253,11 @@ test("Login enviando texto em vez de JSON", async () => {
     body: JSON.stringify(usuarios[0]),
   });
   const dados: any = await resposta.json();
- 
+
   assert.equal(resposta.status, 400);
   assert.equal(dados.mensagem, "E-mail inválido.");
 });
- 
+
 test("Login com JSON incompleto", async () => {
   const resposta = await fetch("http://localhost:3000/login", {
     method: "POST",
@@ -265,14 +265,14 @@ test("Login com JSON incompleto", async () => {
     body: '{"email":',
   });
   const dados: any = await resposta.json();
- 
+
   assert.equal(resposta.status, 400);
   assert.equal(dados.mensagem, "O JSON enviado é inválido.");
 });
- 
+
 test("Login com o final errado em uma senha de mais de 72 caracteres", async () => {
   const senhaLonga = "Aa1#" + "x".repeat(68);
- 
+
   // A API recusa o cadastro com uma senha tão longa
   const cadastro = await fetch("http://localhost:3000/", {
     method: "POST",
@@ -285,7 +285,7 @@ test("Login com o final errado em uma senha de mais de 72 caracteres", async () 
     }),
   });
   assert.equal(cadastro.status, 400);
- 
+
   const resposta = await fetch("http://localhost:3000/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -295,11 +295,11 @@ test("Login com o final errado em uma senha de mais de 72 caracteres", async () 
     }),
   });
   const dados: any = await resposta.json();
- 
+
   assert.equal(resposta.status, 401);
   assert.equal(dados.mensagem, "E-mail ou senha incorretos.");
 });
- 
+
 test("Errar a senha 30 vezes seguidas", async () => {
   for (let i = 0; i < 29; i++) {
     await fetch("http://localhost:3000/login", {
@@ -311,7 +311,7 @@ test("Errar a senha 30 vezes seguidas", async () => {
       }),
     });
   }
- 
+
   const resposta = await fetch("http://localhost:3000/login", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -321,11 +321,10 @@ test("Errar a senha 30 vezes seguidas", async () => {
     }),
   });
   const dados: any = await resposta.json();
- 
+
   assert.equal(resposta.status, 429);
   assert.equal(
     dados.mensagem,
     "Muitas tentativas. Tente novamente mais tarde.",
   );
 });
- 
