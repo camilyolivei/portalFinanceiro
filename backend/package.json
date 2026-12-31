@@ -18,7 +18,8 @@
     "start": "node dist/server.js",
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "testar:redis": "tsx scripts/testarRedis.ts"
+    "testar:redis": "tsx scripts/testarRedis.ts",
+    "test": "tsx --test --test-concurrency=1 \"src/teste/*.ts\""
   },
   "keywords": [],
   "type": "module",
